@@ -17,4 +17,48 @@ import * as Prisma from './internal/prismaNamespaceBrowser.js'
 export { Prisma }
 export * as $Enums from './enums.js'
 export * from './enums.js';
-
+/**
+ * Model User
+ * 
+ */
+export type User = Prisma.UserModel
+/**
+ * Model Driver
+ * 
+ */
+export type Driver = Prisma.DriverModel
+/**
+ * Model Vehicle
+ * 
+ */
+export type Vehicle = Prisma.VehicleModel
+/**
+ * Model Order
+ * 
+ */
+export type Order = Prisma.OrderModel
+/**
+ * Model Shipment
+ * 
+ */
+export type Shipment = Prisma.ShipmentModel
+/**
+ * Model Delivery
+ * 
+ */
+export type Delivery = Prisma.DeliveryModel
+/**
+ * Model DeliveryAssignment
+ * 
+ */
+export type DeliveryAssignment = Prisma.DeliveryAssignmentModel
+/**
+ * Model ProofOfDelivery
+ * 
+ */
+export type ProofOfDelivery = Prisma.ProofOfDeliveryModel
+/**
+ * Model TrackingEvent
+ * 
+ */
+export type TrackingEvent = Prisma.TrackingEventModel

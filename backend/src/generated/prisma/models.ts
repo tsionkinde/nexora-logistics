@@ -8,4 +8,13 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/User.js'
+export type * from './models/Driver.js'
+export type * from './models/Vehicle.js'
+export type * from './models/Order.js'
+export type * from './models/Shipment.js'
+export type * from './models/Delivery.js'
+export type * from './models/DeliveryAssignment.js'
+export type * from './models/ProofOfDelivery.js'
+export type * from './models/TrackingEvent.js'
 export type * from './commonInputTypes.js'

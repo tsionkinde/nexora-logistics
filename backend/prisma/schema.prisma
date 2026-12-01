@@ -7,3 +7,281 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ==============================
+// ENUMS
+// ==============================
+
+enum UserRole {
+  ADMIN
+  STAFF
+  CUSTOMER
+  DRIVER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  READY_FOR_DISPATCH
+  COMPLETED
+  CANCELLED
+}
+
+enum ShipmentStatus {
+  CREATED
+  PICKED_UP
+  IN_TRANSIT
+  ARRIVED_AT_DESTINATION
+  OUT_FOR_DELIVERY
+  DELIVERED
+  DELIVERY_FAILED
+  RETURNED
+  CANCELLED
+}
+
+enum DeliveryStatus {
+  SCHEDULED
+  ASSIGNED
+  IN_PROGRESS
+  DELIVERED
+  FAILED
+  RESCHEDULED
+  CANCELLED
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_DELIVERY
+  INACTIVE
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+// ==============================
+// USER
+// ==============================
+
+model User {
+  id           String     @id @default(cuid())
+  fullName     String
+  email        String     @unique
+  passwordHash String
+  phone        String?
+  role         UserRole   @default(CUSTOMER)
+  status       UserStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders          Order[]
+  driver          Driver?
+  trackingEvents  TrackingEvent[]    @relation("TrackingEventCreator")
+  assignmentsMade DeliveryAssignment[] @relation("AssignmentCreator")
+}
+
+// ==============================
+// DRIVER
+// ==============================
+
+model Driver {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  licenseNumber String       @unique
+  status        DriverStatus @default(AVAILABLE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User                 @relation(fields: [userId], references: [id])
+  assignments DeliveryAssignment[]
+}
+
+// ==============================
+// VEHICLE
+// ==============================
+
+model Vehicle {
+  id           String        @id @default(cuid())
+  plateNumber  String        @unique
+  model        String
+  capacityKg   Decimal       @db.Decimal(10, 2)
+  status       VehicleStatus @default(AVAILABLE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignments DeliveryAssignment[]
+}
+
+// ==============================
+// ORDER
+// ==============================
+
+model Order {
+  id          String      @id @default(cuid())
+  orderNumber String      @unique
+  customerId  String
+  status      OrderStatus @default(PENDING)
+
+  pickupAddress      String
+  destinationAddress String
+  recipientName      String
+  recipientPhone     String
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer  User       @relation(fields: [customerId], references: [id])
+  shipments Shipment[]
+
+  @@index([customerId])
+  @@index([status])
+}
+
+// ==============================
+// SHIPMENT
+// ==============================
+
+model Shipment {
+  id             String         @id @default(cuid())
+  trackingNumber String         @unique
+  orderId        String
+  status         ShipmentStatus @default(CREATED)
+
+  packageDescription String?
+  weightKg           Decimal? @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order          Order           @relation(fields: [orderId], references: [id])
+  deliveries     Delivery[]
+  trackingEvents TrackingEvent[]
+
+  @@index([orderId])
+  @@index([status])
+}
+
+// ==============================
+// DELIVERY
+// Each record represents one delivery attempt
+// ==============================
+
+model Delivery {
+  id         String         @id @default(cuid())
+  shipmentId String
+  attemptNumber Int
+  status     DeliveryStatus @default(SCHEDULED)
+
+  scheduledStart DateTime
+  scheduledEnd   DateTime
+
+  actualStart DateTime?
+  actualEnd   DateTime?
+
+  failureReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  shipment    Shipment             @relation(fields: [shipmentId], references: [id])
+  assignments DeliveryAssignment[]
+  proofOfDelivery ProofOfDelivery?
+
+  @@unique([shipmentId, attemptNumber])
+  @@index([shipmentId])
+  @@index([status])
+}
+
+// ==============================
+// DELIVERY ASSIGNMENT
+// Stores assignment history
+// ==============================
+
+model DeliveryAssignment {
+  id         String           @id @default(cuid())
+  deliveryId String
+  driverId   String
+  vehicleId  String
+  assignedById String?
+
+  status AssignmentStatus @default(ACTIVE)
+
+  plannedStart DateTime
+  plannedEnd   DateTime
+
+  assignedAt   DateTime  @default(now())
+  unassignedAt DateTime?
+
+  delivery  Delivery @relation(fields: [deliveryId], references: [id])
+  driver    Driver   @relation(fields: [driverId], references: [id])
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  assignedBy User?   @relation("AssignmentCreator", fields: [assignedById], references: [id])
+
+  @@index([deliveryId])
+  @@index([driverId, status])
+  @@index([vehicleId, status])
+}
+
+// ==============================
+// PROOF OF DELIVERY
+// One optional proof per delivery attempt
+// ==============================
+
+model ProofOfDelivery {
+  id         String   @id @default(cuid())
+  deliveryId String   @unique
+
+  recipientName String
+  confirmation  Boolean  @default(false)
+  photoUrl      String?
+  signatureUrl  String?
+  notes         String?
+
+  deliveredAt DateTime @default(now())
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id])
+}
+
+// ==============================
+// TRACKING EVENT
+// Shipment status history
+// ==============================
+
+model TrackingEvent {
+  id         String @id @default(cuid())
+  shipmentId String
+  createdById String?
+
+  status      ShipmentStatus
+  description String
+  location    String?
+
+  createdAt DateTime @default(now())
+
+  shipment  Shipment @relation(fields: [shipmentId], references: [id])
+  createdBy User?    @relation("TrackingEventCreator", fields: [createdById], references: [id])
+
+  @@index([shipmentId, createdAt])
+}
+
