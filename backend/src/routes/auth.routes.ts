@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import { authorizeRoles } from "../middleware/role.middleware.js";
 import {
   register,
   login,
@@ -19,6 +20,17 @@ router.get("/me", authenticate, (req, res) => {
     data: req.user,
   });
 });
+router.get(
+  "/admin-test",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  (req, res) => {
+    return res.status(200).json({
+      success: true,
+      message: "Welcome Admin! You have permission to access this route.",
+    });
+  }
+);
 
 export default router;
 
