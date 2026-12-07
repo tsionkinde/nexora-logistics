@@ -9,6 +9,8 @@ import {
   createShipmentController,
   getShipmentsController,
   getShipmentByIdController,
+  updateShipmentStatusController,
+  trackShipmentController,
 } from "../controllers/shipment.controller.js";
 const router = Router();
 
@@ -32,6 +34,17 @@ router.get(
   authenticate,
   authorizeRoles("ADMIN", "STAFF", "CUSTOMER"),
   getShipmentByIdController
+);
+router.patch(
+  "/:id/status",
+  authenticate,
+  authorizeRoles("ADMIN", "STAFF"),
+  updateShipmentStatusController
+);
+// PUBLIC TRACKING
+router.get(
+  "/track/:trackingNumber",
+  trackShipmentController
 );
 
 export default router;
