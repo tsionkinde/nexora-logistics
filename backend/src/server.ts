@@ -4,6 +4,8 @@ import cors from "cors";
 import helmet from "helmet";
 import dotenv from "dotenv";
 import { prisma } from "./config/database.js";
+import shipmentRoutes from "./routes/shipment.routes.js";
+import orderRoutes from "./routes/order.routes.js";
 
 dotenv.config();
 
@@ -29,6 +31,7 @@ app.get("/api/v1/health", (req, res) => {
   });
 });
 
+
 app.get("/api/v1/db-health", async (req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -46,6 +49,9 @@ app.get("/api/v1/db-health", async (req, res) => {
     });
   }
 });
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/shipments", shipmentRoutes);
 
 const PORT = process.env.PORT || 5000;
 
