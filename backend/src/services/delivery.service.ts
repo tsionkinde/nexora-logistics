@@ -227,6 +227,17 @@ export const updateDeliveryStatus = async (
     if (!delivery) {
       throw new Error("DELIVERY_NOT_FOUND");
     }
+    if (data.newStatus === "DELIVERED") {
+  const proof = await tx.proofOfDelivery.findUnique({
+    where: {
+      deliveryId: delivery.id,
+    },
+  });
+
+  if (!proof || !proof.confirmation) {
+    throw new Error("PROOF_OF_DELIVERY_REQUIRED");
+  }
+}
 
     // 2. Define allowed transitions
     const allowedTransitions: Record<DeliveryStatus, DeliveryStatus[]> = {

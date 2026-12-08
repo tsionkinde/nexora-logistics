@@ -9,6 +9,8 @@ import orderRoutes from "./routes/order.routes.js";
 import deliveryRoutes from "./routes/delivery.routes.js";
 import driverRoutes from "./routes/driver.routes.js";
 import vehicleRoutes from "./routes/vehicle.routes.js";
+import assignmentRoutes from "./routes/assignment.routes.js";
+import proofOfDeliveryRoutes from "./routes/proofOfDelivery.routes.js";
 
 dotenv.config();
 
@@ -21,6 +23,8 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/deliveries", deliveryRoutes);
 app.use("/api/v1/drivers", driverRoutes);
 app.use("/api/v1/vehicles", vehicleRoutes);
+app.use("/api/v1/assignments", assignmentRoutes);
+app.use("/api/v1/proof-of-delivery", proofOfDeliveryRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).json({

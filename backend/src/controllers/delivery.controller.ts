@@ -248,7 +248,9 @@ export const updateDeliveryStatusController = async (
       message: "Delivery status updated successfully",
       data: delivery,
     });
+    
   } catch (error) {
+    
     if (error instanceof Error) {
       if (error.message === "DELIVERY_NOT_FOUND") {
         return res.status(404).json({
@@ -256,6 +258,12 @@ export const updateDeliveryStatusController = async (
           message: "Delivery not found",
         });
       }
+      if (error.message === "PROOF_OF_DELIVERY_REQUIRED") {
+  return res.status(400).json({
+    success: false,
+    message: "Proof of delivery must be recorded before completing delivery",
+  });
+}
 
       if (error.message === "INVALID_DELIVERY_STATUS_TRANSITION") {
         return res.status(400).json({
