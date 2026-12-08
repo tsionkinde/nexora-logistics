@@ -298,6 +298,84 @@ export const updateDeliveryStatus = async (
           : {}),
       },
     });
+    // Close active assignments when a delivery attempt ends
+if (
+  data.newStatus === "DELIVERED" ||
+  data.newStatus === "FAILED" ||
+  data.newStatus === "CANCELLED"
+) {
+  const activeAssignments =
+    await tx.deliveryAssignment.findMany({
+      where: {
+        deliveryId: delivery.id,
+        status: "ACTIVE",
+      },
+      select: {
+        driverId: true,
+        vehicleId: true,
+      },
+    });
+
+  // A completed or failed delivery attempt ends its assignment.
+  // A cancelled delivery cancels its assignment.
+  await tx.deliveryAssignment.updateMany({
+    where: {
+      deliveryId: delivery.id,
+      status: "ACTIVE",
+    },
+    data: {
+      status:
+        data.newStatus === "CANCELLED"
+          ? "CANCELLED"
+          : "COMPLETED",
+      unassignedAt: new Date(),
+    },
+  });
+
+  // Release drivers only when they have no other active assignments.
+  for (const assignment of activeAssignments) {
+    const otherDriverAssignment =
+      await tx.deliveryAssignment.findFirst({
+        where: {
+          driverId: assignment.driverId,
+          status: "ACTIVE",
+        },
+      });
+
+    if (!otherDriverAssignment) {
+      await tx.driver.updateMany({
+        where: {
+          id: assignment.driverId,
+          status: "ON_DELIVERY",
+        },
+        data: {
+          status: "AVAILABLE",
+        },
+      });
+    }
+
+    // Release vehicles only when they have no other active assignments.
+    const otherVehicleAssignment =
+      await tx.deliveryAssignment.findFirst({
+        where: {
+          vehicleId: assignment.vehicleId,
+          status: "ACTIVE",
+        },
+      });
+
+    if (!otherVehicleAssignment) {
+      await tx.vehicle.updateMany({
+        where: {
+          id: assignment.vehicleId,
+          status: "IN_USE",
+        },
+        data: {
+          status: "AVAILABLE",
+        },
+      });
+    }
+  }
+}
 
     // 6. Update shipment status and create tracking history
     let shipmentStatus:
