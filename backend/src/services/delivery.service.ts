@@ -124,3 +124,231 @@ export const getDeliveries = async (customerId?: string) => {
 
   return deliveries;
 };
+// GET DELIVERY BY ID
+export const getDeliveryById = async (
+  deliveryId: string,
+  customerId?: string
+) => {
+  const delivery = await prisma.delivery.findFirst({
+    where: {
+      id: deliveryId,
+      ...(customerId
+        ? {
+            shipment: {
+              order: {
+                customerId,
+              },
+            },
+          }
+        : {}),
+    },
+
+    include: {
+      shipment: {
+        select: {
+          id: true,
+          trackingNumber: true,
+          status: true,
+          order: {
+            select: {
+              id: true,
+              orderNumber: true,
+              customerId: true,
+              pickupAddress: true,
+              destinationAddress: true,
+              recipientName: true,
+              recipientPhone: true,
+            },
+          },
+        },
+      },
+
+      assignments: {
+        orderBy: {
+          assignedAt: "desc",
+        },
+        include: {
+          driver: {
+            select: {
+              id: true,
+              licenseNumber: true,
+              status: true,
+              user: {
+                select: {
+                  fullName: true,
+                  phone: true,
+                },
+              },
+            },
+          },
+          vehicle: {
+            select: {
+              id: true,
+              plateNumber: true,
+              model: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return delivery;
+};
+type DeliveryStatus =
+  | "SCHEDULED"
+  | "ASSIGNED"
+  | "IN_PROGRESS"
+  | "DELIVERED"
+  | "FAILED"
+  | "RESCHEDULED"
+  | "CANCELLED";
+
+interface UpdateDeliveryStatusData {
+  deliveryId: string;
+  newStatus: DeliveryStatus;
+  failureReason?: string;
+}
+
+export const updateDeliveryStatus = async (
+  data: UpdateDeliveryStatusData
+) => {
+  return await prisma.$transaction(async (tx) => {
+    // 1. Find the delivery
+    const delivery = await tx.delivery.findUnique({
+      where: {
+        id: data.deliveryId,
+      },
+      include: {
+        shipment: true,
+      },
+    });
+
+    if (!delivery) {
+      throw new Error("DELIVERY_NOT_FOUND");
+    }
+
+    // 2. Define allowed transitions
+    const allowedTransitions: Record<DeliveryStatus, DeliveryStatus[]> = {
+      SCHEDULED: ["ASSIGNED", "CANCELLED"],
+      ASSIGNED: ["IN_PROGRESS", "CANCELLED"],
+      IN_PROGRESS: ["DELIVERED", "FAILED"],
+      DELIVERED: [],
+      FAILED: [],
+      RESCHEDULED: [],
+      CANCELLED: [],
+    };
+
+    if (!allowedTransitions[delivery.status].includes(data.newStatus)) {
+      throw new Error("INVALID_DELIVERY_STATUS_TRANSITION");
+    }
+
+    // 3. Check that an active assignment exists
+    if (data.newStatus === "ASSIGNED") {
+      const assignment = await tx.deliveryAssignment.findFirst({
+        where: {
+          deliveryId: delivery.id,
+          status: "ACTIVE",
+        },
+      });
+
+      if (!assignment) {
+        throw new Error("ACTIVE_ASSIGNMENT_REQUIRED");
+      }
+    }
+
+    // 4. Require a reason when delivery fails
+    if (
+      data.newStatus === "FAILED" &&
+      (!data.failureReason || data.failureReason.trim().length === 0)
+    ) {
+      throw new Error("FAILURE_REASON_REQUIRED");
+    }
+
+    // 5. Update delivery details
+    const updatedDelivery = await tx.delivery.update({
+      where: {
+        id: delivery.id,
+      },
+      data: {
+        status: data.newStatus,
+
+        ...(data.newStatus === "IN_PROGRESS"
+          ? { actualStart: new Date() }
+          : {}),
+
+        ...(data.newStatus === "DELIVERED" ||
+        data.newStatus === "FAILED"
+          ? { actualEnd: new Date() }
+          : {}),
+
+        ...(data.newStatus === "FAILED"
+          ? { failureReason: data.failureReason!.trim() }
+          : {}),
+      },
+    });
+
+    // 6. Update shipment status and create tracking history
+    let shipmentStatus:
+      | "OUT_FOR_DELIVERY"
+      | "DELIVERED"
+      | "DELIVERY_FAILED"
+      | null = null;
+
+    if (data.newStatus === "IN_PROGRESS") {
+      shipmentStatus = "OUT_FOR_DELIVERY";
+    } else if (data.newStatus === "DELIVERED") {
+      shipmentStatus = "DELIVERED";
+    } else if (data.newStatus === "FAILED") {
+      shipmentStatus = "DELIVERY_FAILED";
+    }
+
+    if (shipmentStatus) {
+      await tx.shipment.update({
+        where: {
+          id: delivery.shipmentId,
+        },
+        data: {
+          status: shipmentStatus,
+        },
+      });
+
+      await tx.trackingEvent.create({
+        data: {
+          shipmentId: delivery.shipmentId,
+          status: shipmentStatus,
+          description:
+            data.newStatus === "FAILED"
+              ? `Delivery failed: ${data.failureReason}`
+              : `Shipment status changed to ${shipmentStatus}`,
+        },
+      });
+    }
+
+    // 7. Complete the order when every shipment is delivered
+    if (data.newStatus === "DELIVERED") {
+      const remainingShipments = await tx.shipment.count({
+        where: {
+          orderId: delivery.shipment.orderId,
+          status: {
+            not: "DELIVERED",
+          },
+        },
+      });
+
+      if (remainingShipments === 0) {
+        await tx.order.updateMany({
+          where: {
+            id: delivery.shipment.orderId,
+            status: "READY_FOR_DISPATCH",
+          },
+          data: {
+            status: "COMPLETED",
+          },
+        });
+      }
+    }
+
+    return updatedDelivery;
+  });
+};

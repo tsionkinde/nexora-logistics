@@ -7,6 +7,8 @@ import { prisma } from "./config/database.js";
 import shipmentRoutes from "./routes/shipment.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import deliveryRoutes from "./routes/delivery.routes.js";
+import driverRoutes from "./routes/driver.routes.js";
+import vehicleRoutes from "./routes/vehicle.routes.js";
 
 dotenv.config();
 
@@ -17,6 +19,8 @@ app.use(cors());
 app.use(express.json());
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/deliveries", deliveryRoutes);
+app.use("/api/v1/drivers", driverRoutes);
+app.use("/api/v1/vehicles", vehicleRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).json({
