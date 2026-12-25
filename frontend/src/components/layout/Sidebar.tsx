@@ -12,20 +12,56 @@ import {
   Box,
 } from "lucide-react";
 
+import { NavLink } from "react-router-dom";
+
 const menuItems = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Orders", icon: ShoppingCart },
-  { label: "Shipments", icon: Package },
-  { label: "Deliveries", icon: Truck },
-  { label: "Drivers", icon: Users },
-  { label: "Vehicles", icon: Car },
-  { label: "Assignments", icon: ClipboardList },
-  { label: "Reports", icon: BarChart3 },
+  {
+    label: "Dashboard",
+    path: "/admin",
+    icon: LayoutDashboard,
+    end: true,
+  },
+  {
+    label: "Orders",
+    path: "/admin/orders",
+    icon: ShoppingCart,
+  },
+  {
+    label: "Shipments",
+    path: "/admin/shipments",
+    icon: Package,
+  },
+  {
+    label: "Deliveries",
+    path: "/admin/deliveries",
+    icon: Truck,
+  },
+  {
+    label: "Drivers",
+    path: "/admin/drivers",
+    icon: Users,
+  },
+  {
+    label: "Vehicles",
+    path: "/admin/vehicles",
+    icon: Car,
+  },
+  {
+    label: "Assignments",
+    path: "/admin/assignments",
+    icon: ClipboardList,
+  },
+  {
+    label: "Reports",
+    path: "/admin/reports",
+    icon: BarChart3,
+  },
 ];
 
 const Sidebar = () => {
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col bg-[#101b35] text-white">
+      {/* Branding */}
       <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500">
           <Box size={23} />
@@ -37,6 +73,7 @@ const Sidebar = () => {
         </div>
       </div>
 
+      {/* Navigation */}
       <div className="px-5 pt-7">
         <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-500">
           Main Menu
@@ -47,27 +84,41 @@ const Sidebar = () => {
             const Icon = item.icon;
 
             return (
-              <div
+              <NavLink
                 key={item.label}
-                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium ${
-                  item.active
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
-                    : "text-slate-400"
-                }`}
+                to={item.path}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
+                      : "text-slate-400 hover:bg-white/10 hover:text-white"
+                  }`
+                }
               >
                 <Icon size={19} />
                 <span>{item.label}</span>
-              </div>
+              </NavLink>
             );
           })}
         </nav>
       </div>
 
+      {/* Footer */}
       <div className="mt-auto border-t border-white/10 p-5">
-        <div className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-400">
+        <NavLink
+          to="/admin/settings"
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition ${
+              isActive
+                ? "bg-blue-600 text-white"
+                : "text-slate-400 hover:bg-white/10 hover:text-white"
+            }`
+          }
+        >
           <Settings size={19} />
           <span>Settings</span>
-        </div>
+        </NavLink>
 
         <p className="mt-5 text-center text-xs text-slate-500">
           Nexora Logistics © 2026

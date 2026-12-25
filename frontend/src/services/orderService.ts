@@ -59,3 +59,24 @@ export const updateOrderStatus = async (
 
   return response.data.data;
 };
+
+export interface CreateOrderData {
+  pickupAddress: string;
+  destinationAddress: string;
+  recipientName: string;
+  recipientPhone: string;
+  notes?: string;
+}
+
+export const createOrder = async (
+  orderData: CreateOrderData
+): Promise<Order> => {
+  const response = await api.post<{
+    success: boolean;
+    message: string;
+    data: Order;
+  }>("/orders", orderData);
+
+  return response.data.data;
+};
+
