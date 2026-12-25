@@ -6,6 +6,7 @@ import {
   Routes,
 } from "react-router-dom";
 import Settings from "./pages/admin/Settings";
+import Shipments from "./pages/admin/Shipments";
 
 import Login from "./pages/auth/Login";
 import Dashboard from "./pages/admin/Dashboard";
@@ -29,6 +30,7 @@ function App() {
           <Route path="/admin/settings" element={<Settings />} />
             <Route path="/admin" element={<Dashboard />} />
             <Route path="/admin/orders" element={<Orders />} />
+            <Route path="/admin/shipments" element={<Shipments />} />
           </Route>
 
           {/* Customer routes */}
