@@ -7,8 +7,7 @@ import {
   CheckCircle2,
   RefreshCw,
   LogOut,
-  MapPin,
-  AlertCircle,
+  MapPin,  
   Plus,
   X,
 } from "lucide-react";
