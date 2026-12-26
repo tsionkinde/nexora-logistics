@@ -5,13 +5,16 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-import Deliveries from "./pages/admin/Deliveries";
-import Settings from "./pages/admin/Settings";
-import Shipments from "./pages/admin/Shipments";
 
 import Login from "./pages/auth/Login";
+import Vehicles from "./pages/admin/Vehicles";
+import Assignments from "./pages/admin/Assignments";
 import Dashboard from "./pages/admin/Dashboard";
 import Orders from "./pages/admin/Orders";
+import Shipments from "./pages/admin/Shipments";
+import Deliveries from "./pages/admin/Deliveries";
+import Drivers from "./pages/admin/Drivers";
+import Settings from "./pages/admin/Settings";
 
 import CustomerDashboard from "./pages/customer/CustomerDashboard";
 import DriverDashboard from "./pages/driver/DriverDashboard";
@@ -28,11 +31,15 @@ function App() {
 
           {/* Admin and Staff routes */}
           <Route element={<ProtectedRoute allowedRoles={["ADMIN", "STAFF"]} />}>
-          <Route path="/admin/settings" element={<Settings />} />
             <Route path="/admin" element={<Dashboard />} />
+            <Route path="/admin/settings" element={<Settings />} />
             <Route path="/admin/orders" element={<Orders />} />
             <Route path="/admin/shipments" element={<Shipments />} />
             <Route path="/admin/deliveries" element={<Deliveries />} />
+            <Route path="/admin/vehicles" element={<Vehicles />} />
+            <Route path="/admin/drivers" element={<Drivers />} />
+            <Route path="/admin/assignments" element={<Assignments />} />
+            
           </Route>
 
           {/* Customer routes */}
